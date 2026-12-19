@@ -5168,6 +5168,29 @@
   .contact-row small em{
     font-style:normal;font-family:var(--mono);font-size:8.5px;color:#6a6f7c;
   }
+  /* the LINE row's copy button used to sit in flow beside the
+     label, squeezing its dotted leader so 04 landed mid-row
+     while 05 sat at the right edge; pin the button beside the
+     ID instead, so both numbers share the same right edge */
+  .contact-line-row{position:relative;padding-bottom:9px}
+  .contact-line-row .contact-copy{
+    position:absolute;right:2px;bottom:6px;padding-top:3px;padding-bottom:3px;
+  }
+  /* contact page rows carry the same label ··· number leader,
+     but their small was never made flex, so the generic .dots
+     (display:flex) broke the line and 01/02/03 dropped below
+     the label; lay them out like the receipt rows */
+  .contact-btn .ct small{
+    display:flex;align-items:baseline;gap:6px;white-space:nowrap;
+  }
+  .contact-btn .ct small .dots{
+    flex:1;min-width:12px;border-bottom:2px dotted rgba(46,74,138,.35);
+    transform:translateY(-2px);
+  }
+  .contact-btn .ct small em{
+    font-style:normal;font-family:var(--mono);font-size:.85em;
+    letter-spacing:.08em;color:#6a6f7c;
+  }
   .contact-copy{border-radius:7px}
   .contact-total{
     display:flex;align-items:baseline;justify-content:space-between;gap:8px;
