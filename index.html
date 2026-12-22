@@ -6861,7 +6861,9 @@
     if (i < 0) return null;
     return { i: i, side: m[2] ? (m[2] === 'b' ? 1 : 0) : undefined };
   }
-  var startHash = parseHash();
+  var isReload = !!(performance.getEntriesByType && performance.getEntriesByType('navigation')[0] && performance.getEntriesByType('navigation')[0].type === 'reload');
+  var startHash = isReload ? null : parseHash();
+  if (isReload) { try { history.replaceState(null, '', location.pathname + '#cover'); } catch (e) {} }
   if (startHash && startHash.i > 0) {
     current = startHash.i;
     side = startHash.side !== undefined ? startHash.side : sideFor[current];
@@ -8540,12 +8542,5 @@
 </script>
 
 
-<script>
-// Refresh always returns to cover
-if (performance.getEntriesByType('navigation')[0]?.type === 'reload') {
-  history.replaceState(null, '', location.pathname + '#cover');
-  location.hash = 'cover';
-}
-</script>
 </body>
 </html>
