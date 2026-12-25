@@ -6864,8 +6864,27 @@
     return { i: i, side: m[2] ? (m[2] === 'b' ? 1 : 0) : undefined };
   }
   var isReload = !!(performance.getEntriesByType && performance.getEntriesByType('navigation')[0] && performance.getEntriesByType('navigation')[0].type === 'reload');
-  var startHash = isReload ? null : parseHash();
-  if (isReload) { try { history.replaceState(null, '', location.pathname + '#cover'); } catch (e) {} }
+  /* a deliberate reload (pull-to-refresh, Safari reload) fires
+     pagehide right before the new load; an involuntary one —
+     iOS reclaiming the webview under memory pressure while
+     flipping the heavy later spreads — does not, or happened
+     long after the page was hidden. Deliberate reload returns
+     to the cover as before; involuntary reload restores the
+     exact face recorded in sessionStorage on every turn, so
+     the reader never loses their place mid-book. */
+  var storedPos = null, cleanExit = 0;
+  try {
+    var sp = (sessionStorage.getItem('marcycle-pos') || '').split(':');
+    if (sp.length === 2) storedPos = { i: Number(sp[0]), side: Number(sp[1]) };
+    cleanExit = Number(sessionStorage.getItem('marcycle-clean-exit') || 0);
+    sessionStorage.removeItem('marcycle-clean-exit');
+  } catch (e) {}
+  var deliberateReload = isReload && cleanExit && (Date.now() - cleanExit < 4000);
+  var startHash = deliberateReload ? null : parseHash();
+  if (isReload && !deliberateReload && storedPos &&
+      storedPos.i > 0 && storedPos.i < total)
+    startHash = storedPos;
+  if (deliberateReload) { try { history.replaceState(null, '', location.pathname + '#cover'); } catch (e) {} }
   if (startHash && startHash.i > 0) {
     current = startHash.i;
     side = startHash.side !== undefined ? startHash.side : sideFor[current];
@@ -6914,7 +6933,10 @@
   document.addEventListener('visibilitychange', function(){
     if (document.hidden) flushHash();
   });
-  window.addEventListener('pagehide', flushHash);
+  window.addEventListener('pagehide', function(){
+    flushHash();
+    try { sessionStorage.setItem('marcycle-clean-exit', String(Date.now())); } catch (e) {}
+  });
   function faceSide(f){
     return f.classList.contains('face-left') ? 0 : 1;
   }
@@ -6951,6 +6973,7 @@
       nextBtn.disabled = current === total - 1;
     }
     scheduleHash();
+    try { sessionStorage.setItem('marcycle-pos', current + ':' + side); } catch (e) {}
     faces.forEach(function(f){
       var on = Number(f.getAttribute('data-spread')) === current &&
         (!isSingle() || faceSide(f) === side);
